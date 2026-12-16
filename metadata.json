@@ -1,0 +1,13 @@
+{
+  "extension-id": "top-panel-commands.molok.github.io",
+  "uuid": "top-panel-commands.molok.github.io",
+  "name": "Molok Top Panel Commands",
+  "description": "Display periodic command output in the top panel and run an optional action when it is clicked.",
+  "version": 1,
+  "settings-schema": "top-panel-commands.molok.github.io",
+  "gettext-domain": "molok-top-panel-commands",
+  "url": "https://github.com/molok/top-panel-commands",
+  "shell-version": [
+    "50"
+  ]
+}

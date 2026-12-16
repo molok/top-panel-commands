@@ -1,0 +1,4 @@
+schemas/gschemas.compiled
+*.zip
+_build/
+_build-meson/

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<schemalist>
+  <schema id="top-panel-commands.molok.github.io"
+          path="/org/gnome/shell/extensions/top-panel-commands/">
+    <key name="commands" type="s">
+      <default>'{"commands":[{"id":"welcome","enabled":true,"displayCommand":"printf Top-panel-ready","clickCommand":"","intervalSeconds":5,"timeoutSeconds":30,"position":"right","hideIfEmpty":false}]}'</default>
+      <summary>Commands displayed in the top panel</summary>
+      <description>JSON configuration for periodic commands and their optional click actions.</description>
+    </key>
+    <key name="runtime-status" type="s">
+      <default>'{}'</default>
+      <summary>Last runtime status for configured commands</summary>
+      <description>Stores the last successful run and most recent errors for the preferences window.</description>
+    </key>
+  </schema>
+</schemalist>

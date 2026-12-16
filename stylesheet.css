@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+
+.top-panel-command-clickable:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.top-panel-command-error {
+  color: #f66151;
+}
+
+.top-panel-command-click-error {
+  color: #e5a50a;
+}

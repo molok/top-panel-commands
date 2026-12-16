@@ -1,0 +1,153 @@
+#+TITLE: Piano di implementazione - Molok Top Panel Commands
+#+DATE: 2026-12-16
+#+OPTIONS: toc:2 num:nil
+
+* Obiettivo
+
+Realizzare una nuova estensione GNOME Shell ispirata a
+[[file:../gnome-shell-executor/README.md][gnome-shell-executor]], mantenendo l'esecuzione periodica di più comandi e la
+visualizzazione dei risultati nel pannello, ma con una configurazione più
+chiara e con un comando distinto eseguibile al clic sul relativo output.
+
+* Analisi del riferimento
+
+- L'estensione di riferimento gestisce comandi, intervalli e posizioni
+  sinistra/centro/destra in =extension.js= e =prefs.js=.
+- Le preferenze usano schede e righe dense, con salvataggio manuale e stato
+  modificato raccolto leggendo nuovamente i widget.
+- Il clic è collegato al contenitore dell'intera posizione e apre le
+  preferenze: non è associato al singolo output e non avvia un comando.
+- La configurazione serializza i comandi in JSON dentro GSettings. Gli
+  identificatori stabili sono importanti per distinguere i comandi e
+  aggiornare la coda.
+- Il riferimento documenta anche output con markup Pango e classi CSS
+  dinamiche; preservarli evita regressioni funzionali.
+- Questo repository al momento non contiene codice dell'estensione: il piano
+  comprende quindi anche lo scheletro, lo schema e i metadati iniziali.
+
+* Decisioni iniziali
+
+- Usare il repository sorella come riferimento funzionale, non copiarne
+  direttamente le implementazioni della UI o della gestione degli eventi.
+- Assumere come obiettivo iniziale GNOME Shell 45-51, in linea con il
+  =metadata.json= del riferimento; verificare la compatibilità effettiva
+  durante lo scaffolding.
+- Rappresentare ogni voce con un identificatore stabile, un comando periodico
+  che genera il testo, un intervallo, una posizione e un campo opzionale
+  =clickCommand=. Lasciare vuoto quest'ultimo deve disabilitare il clic.
+- Usare preferenze native GTK4/libadwaita, con pagine e gruppi leggibili e un
+  editor dedicato per ciascun comando. Preferire aggiornamenti immediati delle
+  impostazioni e mantenere esplicita la possibilità di annullare le modifiche
+  non ancora salvate, se l'architettura scelta ne ha bisogno.
+- Se si mantiene una lista dinamica in una chiave GSettings JSON, validarla
+  centralmente e preservare gli ID; non ricreare gli ID ad ogni salvataggio.
+- Non prevedere import/export né migrazione delle impostazioni da
+  =gnome-shell-executor= per la prima versione.
+- Il clic sinistro sul singolo output avvia il relativo =clickCommand= tramite
+  =Gio.Subprocess= in modo asincrono. Il comando non deve essere quello usato
+  per aggiornare periodicamente il testo.
+
+* Piano
+
+** TODO 1. Definire lo scheletro e il modello delle impostazioni
+
+- [ ] Aggiungere =metadata.json=, =extension.js=, =prefs.js=, uno schema
+  GSettings, foglio di stile e struttura minima per installazione e sviluppo.
+- [ ] Stabilire UUID, ID e percorso dello schema, versioni Shell supportate e
+  convenzioni di localizzazione.
+- [ ] Definire e documentare il formato di una voce: =id=, =enabled=,
+  =displayCommand=, =clickCommand=, =intervalSeconds=, =position= e ordine.
+- [ ] Implementare parsing, validazione e valori predefiniti; gestire JSON
+  malformato senza bloccare l'attivazione e senza sovrascrivere
+  silenziosamente la configurazione dell'utente.
+- [ ] Mantenere compatibilità con le funzioni di base del riferimento:
+  più comandi, attivazione per voce, intervallo, posizione, markup e classi
+  CSS dinamiche.
+
+** TODO 2. Implementare l'esecuzione e il ciclo di vita
+
+- [ ] Creare e rimuovere i contenitori del pannello per le posizioni
+  configurate; associare ogni etichetta visualizzata alla propria voce.
+- [ ] Eseguire =displayCommand= secondo l'intervallo configurato, aggiornando
+  solo l'etichetta corrispondente e mantenendo correttamente l'output.
+- [ ] Collegare il clic sinistro alla singola etichetta, non al contenitore
+  condiviso della posizione. Avviare solo il =clickCommand= di quella voce;
+  non aprire le preferenze come effetto del clic.
+- [ ] Rendere esplicita l'interattività dell'output cliccabile (cursore,
+  reattività/stile e, ove possibile, supporto da tastiera); per le voci senza
+  =clickCommand= non intercettare inutilmente il clic.
+- [ ] Avviare entrambi i tipi di comando senza bloccare GNOME Shell, raccogliere
+  errori e stderr nei log e gestire output vuoto o multilinea senza
+  concatenazioni accidentali.
+- [ ] Impostare un timeout per le esecuzioni e impedire che due esecuzioni
+  dello stesso comando si sovrappongano.
+- [ ] In caso di errore, mantenere l'ultimo output valido e rendere
+  riconoscibile lo stato di errore senza sostituire il testo con output vuoto.
+- [ ] Alla disattivazione o rimozione di una voce, cancellare timer, segnali e
+  processi ancora in corso, evitando callback su widget già distrutti.
+
+** TODO 3. Progettare le preferenze
+
+- [ ] Creare una pagina generale per abilitazione e comportamento del pannello,
+  e una vista dedicata alla gestione dei comandi.
+- [ ] Presentare ogni comando come riga leggibile con stato, posizione,
+  frequenza e indicazione della presenza di un'azione al clic.
+- [ ] Fornire aggiunta, modifica, duplicazione, riordino e rimozione con
+  controlli accessibili e conferma per le operazioni distruttive.
+- [ ] Nell'editor distinguere chiaramente il comando che produce l'output dal
+  comando eseguito al clic; rendere il secondo facoltativo e documentarne il
+  comportamento.
+- [ ] Aggiungere un'azione “Esegui ora” per provare il comando periodico e
+  mostrare l'output risultante nell'editor senza attendere l'intervallo.
+- [ ] Mostrare per ogni voce l'ultimo aggiornamento e un errore leggibile in
+  caso di fallimento; offrire una scelta per nascondere l'output quando è vuoto.
+- [ ] Validare campi e intervalli, mostrare errori comprensibili e preservare
+  il testo inserito durante la correzione. Evitare di ricostruire i dati
+  leggendo il contenuto dei widget al momento del salvataggio.
+- [ ] Verificare layout, navigazione e leggibilità con finestre strette e
+  impostazioni di accessibilità; usare le convenzioni visive GNOME.
+
+** TODO 4. Integrare preferenze e runtime
+
+- [ ] Collegare le modifiche GSettings al runtime senza riavviare
+  l'estensione e senza duplicare timer o handler.
+- [ ] Gestire rimozione, disabilitazione, riordino e modifica di un comando
+  mentre è in esecuzione, mantenendo coerenti coda e output.
+- [ ] Selezionare la posizione corretta nel pannello e verificare che più
+  output vicini restino cliccabili in modo indipendente.
+- [ ] Aggiungere traduzioni alle stringhe visibili e testo di aiuto per i
+  comandi periodici e quelli associati al clic.
+
+** TODO 5. Verificare, documentare e preparare il rilascio
+
+- [ ] Compilare lo schema con =glib-compile-schemas --strict= e controllare
+  sintassi JavaScript e metadati dell'estensione.
+- [ ] Eseguire prove manuali su almeno una versione GNOME Shell supportata:
+  attivazione/disattivazione, tre posizioni, intervalli, modifiche live,
+  output vuoto/multilinea, markup/CSS, preferenze e prova manuale del comando.
+- [ ] Verificare che il clic su ciascun testo avvii esclusivamente il suo
+  comando configurato, che un campo vuoto non esegua nulla e che il clic non
+  apra le preferenze.
+- [ ] Provare errori di comando, configurazione non valida, disabilitazione
+  durante un'esecuzione, timeout, prevenzione delle sovrapposizioni e
+  rimozione di voci, controllando i log della Shell e la conservazione
+  dell'ultimo output valido.
+- [ ] Scrivere README con installazione, configurazione, esempio di comando al
+  clic, compatibilità e limitazioni; includere i comandi di build/installazione
+  per lo sviluppo.
+
+* Criteri di completamento
+
+- La configurazione permette di gestire più comandi con UI comprensibile e
+  senza modificare manualmente JSON o usare dconf per le operazioni normali.
+- Dalle preferenze è possibile provare un comando periodico, vedere quando è
+  stato eseguito l'ultima volta e riconoscere eventuali errori.
+- Ogni output è associato in modo indipendente al proprio comando periodico e
+  al proprio comando opzionale al clic.
+- Le attività asincrone e gli handler vengono ripuliti quando l'estensione
+  viene disabilitata o la configurazione cambia.
+- I timeout e gli errori non bloccano la Shell né cancellano l'ultimo output
+  valido; l'output vuoto può essere nascosto.
+- Le funzionalità di output mantenute dal riferimento sono verificate e
+  documentate; lo schema è compilabile e l'estensione installabile sulle
+  versioni dichiarate come supportate.
