@@ -23,6 +23,24 @@ permissions as the user's shell, so configure commands you trust. The click
 action is separate from the periodic output command; leaving it blank makes
 the panel text non-clickable.
 
+## Comparison with Executor
+
+Molok Top Panel Commands is a separate extension inspired by
+[Executor](https://github.com/raujonas/executor). Both display periodic
+commands in the left, center, or right panel area, and both understand
+Executor's Pango markup and dynamic CSS markers.
+
+| Capability | Executor | Molok Top Panel Commands |
+|---|---|---|
+| Command organization | Separate command lists for each panel position | One list with a position setting per command |
+| Click on output | Opens Executor's preferences for that panel position | Runs an optional, per-command shell command |
+| Timeout and status | No configurable command timeout or last-run status in preferences | Configurable timeout, last success/error status, and previous output retained on failure |
+| Testing and empty output | No built-in command preview or hide-empty setting | Test buttons for both commands and an option to hide empty output |
+| Markup and CSS | Supports `<executor.markup.true>` and `<executor.css.CLASS>` | Supports the same markers; custom CSS uses this extension's own config directory |
+
+The settings schemas are separate; this extension does not automatically
+import or migrate Executor's configuration.
+
 ## Development
 
 The extension currently declares GNOME Shell 50 compatibility. Development and
